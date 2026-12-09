@@ -142,7 +142,7 @@ def build_market_close() -> tuple[str, list[list[int]]]:
         pct = ((last_close - prev_close) / prev_close) * 100
         color = GREEN if pct >= 0 else RED
         price_str = f"{last_close:,.0f}" if label == "SPX" else f"{last_close:,.2f}"
-        line = f"  {label:<5}{price_str:>7} {pct:>+5.1f}%"
+        line = f"  {label:<5}{price_str:>7} {pct:>+5.2f}%"
         rows.append(encode_row(line, left_color=color))
         sig_parts.append(f"{label}:{price_str}")
 
