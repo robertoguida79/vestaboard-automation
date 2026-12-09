@@ -180,14 +180,20 @@ def get_quote(state: dict) -> tuple[str, str]:
 
 
 def build_quote_grid(text: str, author: str) -> list[list[int]]:
-    lines = textwrap.wrap(text, width=20)[:4]
-    while len(lines) < 4:
-        lines.append("")
-    author_line = f"- {author}"[:20] if author else ""
+    lines = textwrap.wrap(text, width=22)
 
-    grid = [[0] * 22]
+    if len(lines) <= 4:
+        while len(lines) < 4:
+            lines.append("")
+        grid = [[0] * 22]
+    else:
+        lines = lines[:5]
+        grid = []
+
     for line in lines:
         grid.append(encode_row(line, center=True))
+
+    author_line = f"- {author}"[:20] if author else ""
     grid.append(encode_row(author_line, left_color=BLUE, right_color=BLUE, center=True))
     return grid
 
