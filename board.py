@@ -13,7 +13,6 @@ STATE_FILE = "state.json"
 QUOTES_FILE = "quotes.json"
 TZ = ZoneInfo("America/Los_Angeles")
 
-# Vestaboard Character & Color Codes
 CHAR_MAP = {
     " ": 0, **{chr(i): i - 64 for i in range(65, 91)},
     "1": 27, "2": 28, "3": 29, "4": 30, "5": 31,
@@ -30,7 +29,13 @@ def load_state() -> dict:
     if os.path.exists(STATE_FILE):
         with open(STATE_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
-    return {"last_signature": "", "last_quote_slot": "", "used_quotes": []}
+    return {
+        "last_signature": "",
+        "last_quote_slot": "",
+        "last_weather_date": "",
+        "last_market_date": "",
+        "used_quotes": [],
+    }
 
 
 def save_state(state: dict) -> None:
@@ -40,10 +45,7 @@ def save_state(state: dict) -> None:
 
 def encode_row(text: str, left_color: int | None = None, right_color: int | None = None, center: bool = False) -> list[int]:
     clean = text.upper().replace("’", "'").replace("“", '"').replace("”", '"').replace("—", "-")
-    if center:
-        clean = clean[:22].center(22)
-    else:
-        clean = clean[:22].ljust(22)
+    clean = clean[:22].center(22) if center else clean[:22].ljust(22)
     row = [CHAR_MAP.get(ch, 0) for ch in clean]
     if left_color is not None:
         row[0] = left_color
@@ -93,7 +95,7 @@ def check_roma_match() -> tuple[str, list[list[int]]] | None:
                 continue
 
             status_type = comp.get("status", {}).get("type", {})
-            match_state = status_type.get("state")  # "pre", "in", "post"
+            match_state = status_type.get("state")
             detail = status_type.get("shortDetail", "")
 
             show_post = False
@@ -202,6 +204,7 @@ def build_quote_grid(text: str, author: str) -> list[list[int]]:
 
 def main() -> None:
     now_pt = datetime.datetime.now(TZ)
+    today_str = now_pt.strftime("%Y-%m-%d")
     state = load_state()
 
     # Priority 1: AS Roma live or recently finished match
@@ -218,22 +221,38 @@ def main() -> None:
         print("Quiet hours active; skipping update.")
         return
 
-    # Priority 2: Morning World Weather (8:00 AM - 8:59 AM PT)
-    if (8 * 60) <= minutes_since_midnight < (9 * 60):
+    # Priority 2: Morning World Weather (posts once per day between 8:00 AM and 10:30 AM PT)
+    if (8 * 60) <= minutes_since_midnight < (10 * 60 + 30) and state.get("last_weather_date") != today_str:
         sig, grid = build_weather_board(encode_row, TZ)
         if send_to_vestaboard(grid, sig, state):
+            state["last_weather_date"] = today_str
             save_state(state)
         return
 
-    # Priority 3: Weekday Market Close window (1:05 PM - 1:40 PM PT)
-    if now_pt.weekday() < 5 and (13 * 60 + 5) <= minutes_since_midnight <= (13 * 60 + 40):
+    # Keep weather on screen until 9:00 AM PT so quotes don't overwrite it early
+    if (8 * 60) <= minutes_since_midnight < (9 * 60):
+        print("Weather window active until 9:00 AM PT; holding display.")
+        return
+
+    # Priority 3: Weekday Market Close (posts once per day between 1:05 PM and 3:00 PM PT)
+    if (
+        now_pt.weekday() < 5
+        and (13 * 60 + 5) <= minutes_since_midnight <= (15 * 60)
+        and state.get("last_market_date") != today_str
+    ):
         sig, grid = build_market_close()
         if send_to_vestaboard(grid, sig, state):
+            state["last_market_date"] = today_str
             save_state(state)
+        return
+
+    # Hold market close on screen until 1:40 PM PT
+    if now_pt.weekday() < 5 and (13 * 60 + 5) <= minutes_since_midnight <= (13 * 60 + 40):
+        print("Market close window active until 1:40 PM PT; holding display.")
         return
 
     # Priority 4: Motivational Quote every 30-minute slot
-    slot = f"{now_pt.strftime('%Y-%m-%d-%H')}-{'00' if now_pt.minute < 30 else '30'}"
+    slot = f"{today_str}-{now_pt.hour:02d}-{'00' if now_pt.minute < 30 else '30'}"
     if state.get("last_quote_slot") != slot:
         text, author = get_quote(state)
         grid = build_quote_grid(text, author)
