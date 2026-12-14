@@ -6,6 +6,7 @@ import textwrap
 from zoneinfo import ZoneInfo
 import requests
 import yfinance as yf
+from weather import build_weather_board
 
 VESTABOARD_TOKEN = os.environ["VESTABOARD_TOKEN"]
 STATE_FILE = "state.json"
@@ -95,7 +96,6 @@ def check_roma_match() -> tuple[str, list[list[int]]] | None:
             match_state = status_type.get("state")  # "pre", "in", "post"
             detail = status_type.get("shortDetail", "")
 
-            # Keep final score up for ~60 minutes after match ends
             show_post = False
             if match_state == "post":
                 start_str = event.get("date", "")
@@ -174,7 +174,6 @@ def get_quote(state: dict) -> tuple[str, str]:
         state["used_quotes"] = list(used)[-200:]
         return choice["text"], choice.get("author", "")
 
-    # Fallback to free keyless API
     for _ in range(5):
         r = requests.get("https://dummyjson.com/quotes/random", timeout=10).json()
         if len(r.get("quote", "")) <= 105:
@@ -219,14 +218,21 @@ def main() -> None:
         print("Quiet hours active; skipping update.")
         return
 
-    # Priority 2: Weekday Market Close window (1:05 PM - 1:40 PM PT)
+    # Priority 2: Morning World Weather (8:00 AM - 8:59 AM PT)
+    if (8 * 60) <= minutes_since_midnight < (9 * 60):
+        sig, grid = build_weather_board(encode_row, TZ)
+        if send_to_vestaboard(grid, sig, state):
+            save_state(state)
+        return
+
+    # Priority 3: Weekday Market Close window (1:05 PM - 1:40 PM PT)
     if now_pt.weekday() < 5 and (13 * 60 + 5) <= minutes_since_midnight <= (13 * 60 + 40):
         sig, grid = build_market_close()
         if send_to_vestaboard(grid, sig, state):
             save_state(state)
         return
 
-    # Priority 3: Motivational Quote every 30-minute slot
+    # Priority 4: Motivational Quote every 30-minute slot
     slot = f"{now_pt.strftime('%Y-%m-%d-%H')}-{'00' if now_pt.minute < 30 else '30'}"
     if state.get("last_quote_slot") != slot:
         text, author = get_quote(state)
