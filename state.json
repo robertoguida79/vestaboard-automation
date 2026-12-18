@@ -1,5 +1,5 @@
 {
-  "last_signature": "QUOTE|2026-12-18-07-30|Do good by stealth, ",
+  "last_signature": "WEATHER|2026-12-18|LA:53F:CLEAR|ROME:57F:OVERCAST|SEOUL:26F:MOSTLY CLR",
   "last_quote_slot": "2026-12-18-07-30",
   "used_quotes": [
     "Build a better mousetrap and the world will beat a path to your door.",
@@ -126,5 +126,5 @@
     "When people are like each other they tend to like each other."
   ],
   "last_market_date": "2026-12-17",
-  "last_weather_date": "2026-12-17"
+  "last_weather_date": "2026-12-18"
 }
