@@ -1,5 +1,5 @@
 {
-  "last_signature": "QUOTE|2026-12-21-07-30|Just as a candle can",
+  "last_signature": "WEATHER|2026-12-21|LA:--:N/A|ROME:--:N/A|SEOUL:--:N/A",
   "last_quote_slot": "2026-12-21-07-30",
   "used_quotes": [
     "The future belongs to those who believe in the beauty of their dreams.",
@@ -204,5 +204,5 @@
     "You must welcome change as the rule but not as your ruler."
   ],
   "last_market_date": "2026-12-18",
-  "last_weather_date": "2026-12-20"
+  "last_weather_date": "2026-12-21"
 }
